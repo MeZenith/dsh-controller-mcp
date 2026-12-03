@@ -4,4 +4,6 @@ build/
 out/
 .vscode/
 *.log
+.env
+.env.*
 test-step*.js
