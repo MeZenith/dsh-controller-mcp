@@ -1,0 +1,7 @@
+node_modules/
+dist/
+build/
+out/
+.vscode/
+*.log
+test-step1.js
