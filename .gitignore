@@ -4,4 +4,4 @@ build/
 out/
 .vscode/
 *.log
-test-step1.js
+test-step*.js
