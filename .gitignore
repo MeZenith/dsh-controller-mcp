@@ -6,4 +6,5 @@ out/
 *.log
 .env
 .env.*
+!.env.example
 test-step*.js
