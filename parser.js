@@ -20,6 +20,7 @@ export function parseDshEvents(rawStdout = ''){
     let steps = 0;
     const textChunks = [];     // 兜底 如果中途崩了没走到 final 用过程片段拼回复
     const errorMessages = [];  // 专门收集报错事件
+    const nonJsonLines = [];   // 收集非 JSON 输出，防止 dsh 纯文本报错被静默吞掉
 
     //汇总每一步的Token和缓存命中数据
     const usage = {
@@ -32,13 +33,22 @@ export function parseDshEvents(rawStdout = ''){
 
     for (const rawLine of lines) {
     const line = rawLine.trim();
-    // 忽略 [llm-deepseek-api-key] 等杂音
-    if (!line || !line.startsWith("{")) continue;
+    if (!line) continue;
+    // 忽略 [llm-deepseek-api-key] 等已知启动杂音，但保留其余非 JSON 文本用于崩溃兜底诊断
+    if (!line.startsWith("{")) {
+      if (!line.startsWith("[llm-")) {
+        nonJsonLines.push(stripAnsi(line));
+        if (nonJsonLines.length > 20) nonJsonLines.shift();
+      }
+      continue;
+    }
 
     let event;
     try {
       event = JSON.parse(line);
     } catch {
+      nonJsonLines.push(stripAnsi(line));
+      if (nonJsonLines.length > 20) nonJsonLines.shift();
       continue;
     }
 
@@ -85,6 +95,7 @@ export function parseDshEvents(rawStdout = ''){
     steps,
     usage,
     errorMessages,
+    nonJsonTail: nonJsonLines.join("\n").slice(-1000).trim(),
   };
 }
 
@@ -92,9 +103,12 @@ export function parseDshEvents(rawStdout = ''){
 export function limitLength(text, maxChars = 6000) {
   if (!text) return "（无回复内容）";
   if (text.length <= maxChars) return text;
+  if (maxChars <= 200) return text.slice(0, Math.max(0, maxChars));
 
-  const head = text.slice(0, 1500);
-  const tail = text.slice(-(maxChars - 1500));
+  const headLen = Math.min(1500, Math.floor(maxChars * 0.25));
+  const tailLen = maxChars - headLen;
+  const head = text.slice(0, headLen);
+  const tail = text.slice(-tailLen);
   const omitted = text.length - maxChars;
   return `${head}\n\n... [中间省略约 ${omitted} 字] ...\n\n${tail}`;
 }

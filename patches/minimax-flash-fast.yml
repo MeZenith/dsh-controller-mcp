@@ -1,0 +1,28 @@
+- id: agent-default-model
+  name: "@deepseek-ai/dsh-agent-default-model"
+  config:
+    provider: minimax-cn
+    model: MiniMax-M3.1-Flash
+    reasoningEffort: low
+
+- id: llm-pi-ai
+  name: "@deepseek-ai/dsh-llm-pi-ai"
+  config:
+    providers:
+      minimax-cn:
+        apiKeyEnv: MINIMAX_CN_API_KEY
+        models:
+          - id: MiniMax-M3.1-Flash
+            name: MiniMax-M3.1-Flash
+            reasoning: true
+            reasoningEfforts:
+              low: low
+              medium: medium
+              high: high
+              xhigh: xhigh
+              max: max
+            contextWindow: 1000000
+            maxTokens: 512000
+            input:
+              - text
+              - image
